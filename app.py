@@ -1,8 +1,6 @@
 
 import streamlit as st
-import requests
-
-API_URL = "http://127.0.0.1:8000"
+from supabase import create_client
 
 st.set_page_config(
     page_title="Compras da Família",
@@ -10,25 +8,21 @@ st.set_page_config(
     layout="centered"
 )
 
+# Ligação ao Supabase
+@st.cache_resource
+def ligar_supabase():
+    url = st.secrets["SUPABASE_URL"]
+    chave = st.secrets["SUPABASE_KEY"]
+    return create_client(url, chave)
+
+supabase = ligar_supabase()
+
+TABELA = "compras_familia_supermercado"
+
 st.title("🛒 Compras da Família")
 st.write("A nossa lista de compras partilhada.")
 
-# Atualizar estado de compra através do PATCH
-def atualizar_compra(id_compra, chave_checkbox):
-    try:
-        resposta = requests.patch(
-            f"{API_URL}/compras/{id_compra}",
-            json={
-                "comprado": st.session_state[chave_checkbox]
-            }
-        )
-        resposta.raise_for_status()
-
-    except requests.exceptions.RequestException as erro:
-        st.error(f"Erro ao atualizar produto: {erro}")
-
-
-# Formulário para adicionar produtos
+# Adicionar produtos
 st.subheader("Adicionar produto")
 
 with st.form("form_compras"):
@@ -50,40 +44,35 @@ with st.form("form_compras"):
 
     if adicionar:
         if produto.strip():
-
-            dados = {
-                "produto": produto,
-                "quantidade": quantidade,
-                "adicionado_por": pessoa
-            }
-
             try:
-                resposta = requests.post(
-                    f"{API_URL}/compras",
-                    json=dados
-                )
-
-                resposta.raise_for_status()
+                supabase.table(TABELA).insert({
+                    "produto": produto.strip(),
+                    "quantidade": quantidade,
+                    "comprado": False,
+                    "adicionado_por": pessoa
+                }).execute()
 
                 st.success("Produto adicionado com sucesso!")
                 st.rerun()
 
-            except requests.exceptions.RequestException as erro:
+            except Exception as erro:
                 st.error(f"Erro ao adicionar produto: {erro}")
-
         else:
             st.warning("Escreve o nome do produto.")
 
-
-# Consultar lista de compras
+# Consultar lista
 st.divider()
 st.subheader("Lista de compras")
 
 try:
-    resposta = requests.get(f"{API_URL}/compras")
-    resposta.raise_for_status()
+    resposta = (
+        supabase.table(TABELA)
+        .select("*")
+        .order("id", desc=True)
+        .execute()
+    )
 
-    compras = resposta.json()
+    compras = resposta.data
 
     if compras:
 
@@ -96,6 +85,7 @@ try:
                     f"**{compra['produto']}** — "
                     f"Quantidade: {compra['quantidade']}"
                 )
+
                 st.caption(
                     f"Adicionado por: {compra['adicionado_por']}"
                 )
@@ -103,12 +93,19 @@ try:
             with col2:
                 chave = f"comprado_{compra['id']}"
 
+                def atualizar_compra(
+                    id_compra=compra["id"],
+                    chave_checkbox=chave
+                ):
+                    supabase.table(TABELA).update({
+                        "comprado": st.session_state[chave_checkbox]
+                    }).eq("id", id_compra).execute()
+
                 st.checkbox(
                     "Comprado",
                     value=bool(compra.get("comprado", False)),
                     key=chave,
-                    on_change=atualizar_compra,
-                    args=(compra["id"], chave)
+                    on_change=atualizar_compra
                 )
 
             st.divider()
@@ -116,5 +113,6 @@ try:
     else:
         st.info("Ainda não existem produtos na lista.")
 
-except requests.exceptions.RequestException as erro:
+except Exception as erro:
     st.error(f"Erro ao consultar a lista: {erro}")
+
