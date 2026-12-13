@@ -60,6 +60,7 @@ with st.form("form_compras"):
         else:
             st.warning("Escreve o nome do produto.")
 
+
 # Consultar lista
 st.divider()
 st.subheader("Lista de compras")
@@ -78,7 +79,7 @@ try:
 
         for compra in compras:
 
-            col1, col2 = st.columns([3, 1])
+            col1, col2, col3 = st.columns([3, 1, 1])
 
             with col1:
                 st.write(
@@ -108,6 +109,14 @@ try:
                     on_change=atualizar_compra
                 )
 
+            with col3:
+                if st.button("🗑️ Apagar", key=f"apagar_{compra['id']}"):
+                    supabase.table(TABELA).delete().eq(
+                        "id", compra["id"]
+                    ).execute()
+
+                    st.rerun()
+
             st.divider()
 
     else:
@@ -115,4 +124,5 @@ try:
 
 except Exception as erro:
     st.error(f"Erro ao consultar a lista: {erro}")
+
 
