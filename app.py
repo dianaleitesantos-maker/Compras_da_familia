@@ -3,10 +3,46 @@ import streamlit as st
 from supabase import create_client
 
 st.set_page_config(
-    page_title="Compras da Família",
-    page_icon="🛒",
+    page_title="Compras da Família Pereira",
+    page_icon="🐈‍⬛",
     layout="centered"
 )
+
+# Identidade visual
+st.markdown("""
+<style>
+.stApp {
+    background-color: #D99A28;
+}
+
+[data-testid="stHeader"] {
+    background-color: transparent;
+}
+
+h1, h2, h3, p, label {
+    color: #543315;
+}
+
+.stButton > button {
+    background-color: #A85F08;
+    color: white;
+    border-radius: 12px;
+    border: none;
+    font-weight: bold;
+}
+
+.stButton > button:hover {
+    background-color: #854900;
+    color: white;
+}
+
+[data-testid="stForm"] {
+    background-color: #FFF5DF;
+    padding: 20px;
+    border-radius: 16px;
+}
+</style>
+""", unsafe_allow_html=True)
 
 # Ligação ao Supabase
 @st.cache_resource
@@ -19,8 +55,10 @@ supabase = ligar_supabase()
 
 TABELA = "compras_familia_supermercado"
 
-st.title("🛒 Compras da Família")
-st.write("A nossa lista de compras partilhada.")
+st.image("gato_compras_familia.png", use_container_width=True)
+
+st.title("🛒 Compras da Família Pereira")
+st.write("💛 A nossa lista de compras partilhada.")
 
 # Adicionar produtos
 st.subheader("Adicionar produto")
