@@ -55,7 +55,7 @@ supabase = ligar_supabase()
 
 TABELA = "compras_familia_supermercado"
 
-st.image("Lista de Compras da Família Pereira.png", use_container_width=True)
+st.image("Compras da Família Pereira.png", use_container_width=True)
 
 st.title("🛒 Compras da Família Pereira")
 st.write("💛 A nossa lista de compras partilhada.")
